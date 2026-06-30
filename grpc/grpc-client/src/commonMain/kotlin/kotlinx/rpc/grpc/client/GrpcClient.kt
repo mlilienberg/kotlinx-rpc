@@ -250,6 +250,36 @@ public class GrpcClientConfiguration internal constructor() {
      */
     public var overrideAuthority: String? = null
 
+    /**
+     * A custom application `User-Agent` for this channel, applied at the transport level so that it is
+     * actually sent on the wire.
+     *
+     * This is the correct way to influence the `User-Agent`: a `user-agent` entry added to request
+     * [kotlinx.rpc.grpc.GrpcMetadata] is a reserved header and is dropped/overwritten by the gRPC
+     * runtime, so it never reaches the server.
+     *
+     * The configured value is used as a **prefix**, not a full replacement. The runtime always appends
+     * its own token after a single space, so the value on the wire is `"<userAgent> <runtime-token>"`:
+     * - JVM: `grpc-java-<transport>/<version>` (e.g. `grpc-java-okhttp/1.82.1`, `grpc-java-netty/1.82.1`).
+     * - Native: the gRPC C-core token, e.g. `grpc-c/<version> (<platform>; <engine>)`.
+     *
+     * Suppressing the appended token (a full override) is not supported by the underlying gRPC
+     * implementations. The recommended `User-Agent` structure is defined by the gRPC HTTP/2 protocol
+     * (see PROTOCOL-HTTP2.md); application identification that must survive verbatim should use a
+     * dedicated custom metadata header rather than `User-Agent`.
+     *
+     * This maps to `ManagedChannelBuilder.userAgent(...)` on JVM and to the
+     * `GRPC_ARG_PRIMARY_USER_AGENT_STRING` channel argument on native.
+     *
+     * If `null` (the default), only the runtime's own `User-Agent` token is sent.
+     *
+     * ```
+     * GrpcClient("example.com", 443) {
+     *     userAgent = "MyApp/1.2.3"
+     * }
+     * ```
+     */
+    public var userAgent: String? = null
 
     /**
      * Adds one or more client-side interceptors to the current gRPC client configuration.
